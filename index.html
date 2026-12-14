@@ -31,7 +31,7 @@
 <button class="big" id="btnHelp">HOW TO PLAY</button>
 <button class="big" id="btnSet">SETTINGS &amp; CREDITS</button>
 <div class="sub" style="margin-top:20px">Action Mode: monsters keep coming!<br>Switch to classic turn-based in INFO.</div>
-<div class="sub" id="credit" style="margin-top:14px;font-size:6px;line-height:1.8;color:#6a7a8a"><span style="color:#6fd8ff">v3.13.0</span> · © 2026 Glitchborn: Nusantara. Original game, story and world by Crobbo. All rights reserved. Do not copy or redistribute.</div>
+<div class="sub" id="credit" style="margin-top:14px;font-size:6px;line-height:1.8;color:#6a7a8a"><span style="color:#6fd8ff">v3.14.0</span> · © 2026 Glitchborn: Nusantara. Original game, story and world by Crobbo. All rights reserved. Do not copy or redistribute.</div>
 </div>
 <!-- CLASS SELECT -->
 <div id="sClass" class="hidden">
@@ -461,8 +461,51 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&
 })();
 </script>
 <script>
+/* v3.14: new folklore sprites (16x16) + first-time tutorial */
 (function(){
-var VER="v3.13.0";
+Object.assign(PAL,{e:"#dfe6e8",f:"#9fb0b8",m:"#0e0b14",v:"#b0102a",t:"#d0607a"});
+SPR.pontianak=["......mmmm......", ".....mmmmmm.....", "....mmmmmmmm....", "....mmeeeemm....", "....mmveevmm....", "...mmmeeeemmm...", "...mmmevvemmm...", "..mmmwwwwwwmmm..", "..mmwwwwwwwwmm..", ".e.mwwwwwwwwm.e.", ".eemwwwwwwwwmee.", "..e.wwwwwwwww.e.", "....wwwwwwwwww..", "...wwwfwwwfwww..", "...wfw.wfw.wfw..", "....w...w...w..."];SPR.head=["................", ".....mmmmmm.....", "....mmmmmmmm....", "...mmmeeeemmm...", "...mmeveevemm...", "...mmeeeeeemm...", "...mmeevveemm...", "....mmeeeemm....", ".....mvttvm.....", "......tvtt......", ".....tt.vt......", ".....t..vtt.....", "....tt...v.t....", "....t....v..t...", ".........v......", "................"];
+try{delete sprCache.pontianak;delete sprCache.head}catch(e){}
+/* ---------- tutorial ---------- */
+var css=document.createElement("style");
+css.textContent='#tutBar{position:fixed;left:50%;transform:translateX(-50%);top:90px;width:min(380px,92vw);opacity:.95;z-index:40;background:rgba(10,28,54,.96);border:2px solid #6fd8ff;box-shadow:0 0 12px #50c8ff80;padding:8px 10px;font-size:8px;line-height:1.9;pointer-events:none;display:none}#tutBar b{color:#6fd8ff}#tutBar .tt{color:#f2c14e;font-size:7px;letter-spacing:1px}#tutBar button{pointer-events:auto;float:right;font-size:6px;padding:3px 6px;margin-left:6px}#tutBar .ok{background:#1d4a2a}.tutGlow{animation:tutG 1s infinite;outline:3px solid #6fd8ff!important}@keyframes tutG{50%{outline-color:#f2c14e}}';
+document.head.appendChild(css);
+var bar=document.createElement("div");bar.id="tutBar";document.body.appendChild(bar);
+var STEPS=[
+{t:"MOVE",m:"Use the arrow pad (or arrow keys) to walk around the Shelter. Take 3 steps.",hl:null,init:function(c){c.p=S.px+","+S.py;c.n=0},done:function(c){var p=S.px+","+S.py;if(p!==c.p){c.p=p;c.n++}return c.n>=3}},
+{t:"STATS",m:"Tap <b>INFO</b> (top right) and spend your 5 stat points with the + buttons. STR for melee, INT for magic, AGI for speed.",hl:"btnStats",done:function(){return(S.statPts||0)===0}},
+{t:"SKILLS",m:"Tap <b>SKILLS</b> (bottom right) and learn your first skill with your skill point.",hl:"btnTree",done:function(){return Object.keys(S.skills||{}).some(function(k){return S.skills[k]>0&&ACTIVES[k]})}},
+{t:"FIRST GATE",m:"Walk into the <b>E</b> gate. E-rank is the easiest. Gates further right are harder.",hl:null,done:function(){return S.mode==="gate"}},
+{t:"ATTACK",m:"A monster is coming! Walk <b>into</b> it to attack. Kill it.",hl:null,init:function(c){c.k=S.kills||0;spawnDummy()},done:function(c){return(S.kills||0)>c.k}},
+{t:"USE A SKILL",m:"Skills cost MP (the blue bar). Tap your skill button under the map to use it.",hl:"skillBtns",ok:1,init:function(c){window.gbSkillUsed=0},done:function(){return!!window.gbSkillUsed}},
+{t:"ACTION MODE",m:"Action Mode is ON: monsters near you keep moving in real time. Prefer turn-based? Switch it off in <b>INFO → SETTINGS</b>.",ok:1},
+{t:"SURVIVE",m:"Low HP? Tap <b>POTION</b>. Find the stairs to go deeper. Clear every floor and beat the boss to clear the gate. Look out for <b style=\"color:#7bd36a\">SOS</b> survivors!",hl:"btnPot",ok:1}];
+function spawnDummy(){try{if(S.mode!=="gate")return;var best=null;for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){var x=S.px+dx,y=S.py+dy,d=Math.max(Math.abs(dx),Math.abs(dy));if(d<3||d>4)continue;if(S.map[y]&&S.map[y][x]===0&&!blocked(x,y)&&isVis(x,y)){best=[x,y];break}}
+ if(!best)return;var e=makeEnemy("ashrat",best[0],best[1],1);delete e.elite;e.x=best[0];e.y=best[1];e.awake=!0;e.hp=e.maxHp=Math.min(e.maxHp,8);S.enemies.push(e)}catch(err){}}
+function wrapSkills(){Object.keys(ACTIVES).forEach(function(k){var a=ACTIVES[k];if(!a||!a.use||a._tut)return;var u=a.use;a.use=function(){var r=u.apply(this,arguments);if(r)window.gbSkillUsed=1;return r};a._tut=1})}
+wrapSkills();
+var lastHl=null,ctx={},shownFor=null;
+function setHl(id){if(lastHl===id)return;if(lastHl){var o=$(lastHl);o&&o.classList.remove("tutGlow")}lastHl=id;if(id){var n=$(id);n&&n.classList.add("tutGlow")}}
+function hide(){bar.style.display="none";setHl(null)}
+function finish(skipped){S.tut="done";hide();if(!skipped){S.potions++;toast("TUTORIAL COMPLETE<br>+1 POTION");msg("[SYSTEM] Training complete. Captain Mira slipped you a potion.")}try{hud();save()}catch(e){}}
+function render(step){bar.innerHTML='<button id="tutSkip">SKIP TUTORIAL</button>'+(step.ok?'<button id="tutOk" class="ok">GOT IT</button>':'')+'<div class="tt">TRAINING '+(S.tut)+'/'+STEPS.length+' · '+step.t+'</div><b>MIRA:</b> '+step.m;
+ try{var vr=$("view").getBoundingClientRect();bar.style.top=Math.max(4,vr.top+4)+"px"}catch(e){}bar.style.display="block";$("tutSkip").onclick=function(){finish(1)};if(step.ok)$("tutOk").onclick=function(){adv()};setHl(step.hl)}
+function adv(){S.tut++;ctx={};if(S.tut>STEPS.length){finish(0);return}var st=STEPS[S.tut-1];st.init&&st.init(ctx);ctx.__i=1;shownFor=S.tut;render(st);try{sfx("pickup")}catch(e){}}
+setInterval(function(){
+ if(!S||S.dead){hide();return}
+ if(S.tut===undefined){if(S.daily||S.level>3||(S.sc&&S.sc.old))S.tut="done";else if(S.sc&&S.sc.met&&S.mode==="hub")S.tut=0;else return}
+ if(S.tut==="done"){hide();return}
+ var g=$("sGame");if(!g||g.classList.contains("hidden")||document.querySelector(".overlay:not(.hidden)")&&S.tut!==2&&S.tut!==3){bar.style.display="none";return}
+ if(S.tut===0){adv();return}
+ var st=STEPS[S.tut-1];if(!st)return;
+ if(shownFor!==S.tut||bar.style.display==="none"){shownFor=S.tut;if(!ctx.__i){st.init&&st.init(ctx);ctx.__i=1}render(st)}
+ if(st.done&&st.done(ctx))adv();
+},350);
+})();
+</script>
+<script>
+(function(){
+var VER="v3.14.0";
 try{window.gbShake=localStorage.getItem("gb_shake")==="0"?0:1}catch(e){window.gbShake=1}
 function st(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function row(id,label,on,note){return '<button id="'+id+'" style="width:100%;margin-top:6px;text-align:left;display:flex;justify-content:space-between;align-items:center"><span>'+label+'</span><span style="color:'+(on?'#7bd36a':'#e04a4a')+'">'+(on?'ON':'OFF')+'</span></button>'+(note?'<div style="font-size:6px;color:var(--dim);line-height:1.7;margin:3px 2px 0">'+note+'</div>':'')}
