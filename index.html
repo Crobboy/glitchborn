@@ -31,7 +31,7 @@
 <button class="big" id="btnHelp">HOW TO PLAY</button>
 <button class="big" id="btnSet">SETTINGS &amp; CREDITS</button>
 <div class="sub" style="margin-top:20px">Action Mode: monsters keep coming!<br>Switch to classic turn-based in INFO.</div>
-<div class="sub" id="credit" style="margin-top:14px;font-size:6px;line-height:1.8;color:#6a7a8a"><span style="color:#6fd8ff">v3.19.0</span> · © 2026 Glitchborn: Nusantara. Original game, story and world by Crobbo. All rights reserved. Do not copy or redistribute.</div>
+<div class="sub" id="credit" style="margin-top:14px;font-size:6px;line-height:1.8;color:#6a7a8a"><span style="color:#6fd8ff">v3.19.1</span> · © 2026 Glitchborn: Nusantara. Original game, story and world by Crobbo. All rights reserved. Do not copy or redistribute.</div>
 </div>
 <!-- CLASS SELECT -->
 <div id="sClass" class="hidden">
@@ -521,10 +521,10 @@ window.gbDrawE=function(ent,img,x,y,w,h){
  if(!on()){ctx.drawImage(img,x,y,w,h);return}
  var st=M.get(ent),t=Date.now(),px=ent===S?S.px:ent.x,py=ent===S?S.py:ent.y;
  if(!st){st={px:px,py:py,face:1,hs:0,ph:Math.random()*6.28};M.set(ent,st)}
- if(px!==st.px||py!==st.py){var dx=px-st.px;if(dx<0)st.face=-1;else if(dx>0)st.face=1;if(Math.abs(dx)<=2&&Math.abs(py-st.py)<=2)st.hs=t;st.px=px;st.py=py}
- var sx=1,sy=1,oy=0,e=(t-st.hs)/170;
- if(e<1){oy=-Math.sin(Math.PI*e)*(h>32?5:4);sx=1-.05*Math.sin(Math.PI*e);sy=1+.06*Math.sin(Math.PI*e)}
- else if(e<1.7){var q=1-(e-1)/.7;sx=1+.09*q;sy=1-.09*q}
+ if(px!==st.px||py!==st.py){var dx=px-st.px;if(dx<0)st.face=-1;else if(dx>0)st.face=1;if(Math.abs(dx)<=2&&Math.abs(py-st.py)<=2){st.fast=t-st.hs<450||(typeof autoOn!=="undefined"&&autoOn);st.hs=t}st.px=px;st.py=py}
+ var sx=1,sy=1,oy=0,e=(t-st.hs)/200,amp=st.fast?1:(h>32?3:2);
+ if(e<1){oy=-Math.sin(Math.PI*e)*amp;if(!st.fast){sx=1-.03*Math.sin(Math.PI*e);sy=1+.03*Math.sin(Math.PI*e)}}
+ else if(e<1.5&&!st.fast){var q=1-(e-1)/.5;sx=1+.04*q;sy=1-.04*q}
  else{var b=Math.sin(t/420+st.ph)*.035;sy=1+b;sx=1-b*.6}
  if(ent===S?S.hurt>0:ent.flash>0){sx*=1.1;sy*=.9}
  ctx.save();ctx.translate(Math.round(x+w/2),Math.round(y+h+oy));ctx.scale(st.face*sx,sy);ctx.drawImage(img,-w/2,-h,w,h);ctx.restore();
@@ -562,7 +562,7 @@ SPR.typhon_form=SPR.batara.slice();if(typeof spr==="function"){var sp=spr;spr=fu
 </script>
 <script>
 (function(){
-var VER="v3.19.0";
+var VER="v3.19.1";
 try{window.gbShake=localStorage.getItem("gb_shake")==="0"?0:1}catch(e){window.gbShake=1}
 function st(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function row(id,label,on,note){return '<button id="'+id+'" style="width:100%;margin-top:6px;text-align:left;display:flex;justify-content:space-between;align-items:center"><span>'+label+'</span><span style="color:'+(on?'#7bd36a':'#e04a4a')+'">'+(on?'ON':'OFF')+'</span></button>'+(note?'<div style="font-size:6px;color:var(--dim);line-height:1.7;margin:3px 2px 0">'+note+'</div>':'')}
